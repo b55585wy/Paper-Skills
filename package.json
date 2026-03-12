@@ -1,0 +1,16 @@
+{
+  "name": "aaai-paper-tutorial",
+  "version": "1.0.0",
+  "description": "AAAI Paper Writing Toolkit — Claude Code + olcli + Overleaf",
+  "scripts": {
+    "watch": "bash scripts/watch_and_push.sh",
+    "figures": "python scripts/generate_figures.py --output figures/",
+    "tutorial-pdf": "python tutorial/generate_pdf.py"
+  },
+  "keywords": ["aaai", "latex", "claude-code", "overleaf", "olcli", "tutorial"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "playwright": "^1.58.2"
+  }
+}

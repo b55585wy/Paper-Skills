@@ -1,0 +1,22 @@
+# Internal demo recording tools
+_internal/
+
+# Browser automation data
+.browser-data/
+
+# Output artifacts
+output/
+
+# Node
+node_modules/
+package-lock.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Video files (from recording tools)
+*.avi
+*.webm
+*.mp4

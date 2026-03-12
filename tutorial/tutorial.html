@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Claude Code + olcli: LaTeX 论文写作完全指南</title>
+<style>
+  @page { size: A4; margin: 20mm 25mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+    font-size: 11pt;
+    line-height: 1.7;
+    color: #1a1a2e;
+    background: #fff;
+    padding: 0 40px;
+  }
+
+  /* Cover page */
+  .cover {
+    page-break-after: always;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    text-align: center;
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    color: #fff;
+    margin: 0 -40px;
+    padding: 60px;
+  }
+  .cover h1 {
+    font-size: 32pt;
+    font-weight: 800;
+    margin-bottom: 16px;
+    letter-spacing: -0.5px;
+  }
+  .cover .subtitle {
+    font-size: 16pt;
+    opacity: 0.85;
+    margin-bottom: 40px;
+  }
+  .cover .meta {
+    font-size: 11pt;
+    opacity: 0.6;
+    margin-top: 40px;
+  }
+  .cover .badges {
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+  }
+  .cover .badge {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 10pt;
+  }
+
+  /* TOC */
+  .toc {
+    page-break-after: always;
+    padding: 60px 0;
+  }
+  .toc h2 {
+    font-size: 20pt;
+    margin-bottom: 24px;
+    color: #302b63;
+  }
+  .toc-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px dotted #ccc;
+  }
+  .toc-item.section { font-weight: 700; margin-top: 12px; }
+
+  /* Section headers */
+  h2.section-title {
+    font-size: 20pt;
+    color: #302b63;
+    border-bottom: 3px solid #302b63;
+    padding-bottom: 8px;
+    margin: 48px 0 24px 0;
+    page-break-before: always;
+  }
+  h3 {
+    font-size: 14pt;
+    color: #16213e;
+    margin: 28px 0 12px 0;
+  }
+  h4 {
+    font-size: 12pt;
+    color: #444;
+    margin: 20px 0 8px 0;
+  }
+  p { margin: 8px 0; }
+
+  /* Code blocks */
+  pre {
+    background: #1e1e2e;
+    color: #cdd6f4;
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-family: "Cascadia Code", "Fira Code", "Consolas", monospace;
+    font-size: 9.5pt;
+    line-height: 1.6;
+    overflow-x: auto;
+    margin: 12px 0;
+    page-break-inside: avoid;
+  }
+  pre .comment { color: #6c7086; }
+  pre .cmd { color: #89b4fa; }
+  pre .string { color: #a6e3a1; }
+  pre .flag { color: #f9e2af; }
+  pre .output { color: #9399b2; }
+  code {
+    background: #f0f0f5;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: "Cascadia Code", "Consolas", monospace;
+    font-size: 9.5pt;
+    color: #302b63;
+  }
+
+  /* Info boxes */
+  .box {
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    page-break-inside: avoid;
+  }
+  .box-info {
+    background: #e8f4fd;
+    border-left: 4px solid #2196F3;
+  }
+  .box-warn {
+    background: #fff8e1;
+    border-left: 4px solid #ff9800;
+  }
+  .box-tip {
+    background: #e8f5e9;
+    border-left: 4px solid #4caf50;
+  }
+  .box-title {
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  /* Diagram */
+  .diagram {
+    background: #fafafe;
+    border: 1px solid #e0e0e8;
+    border-radius: 8px;
+    padding: 24px;
+    margin: 16px 0;
+    text-align: center;
+    font-family: "Cascadia Code", monospace;
+    font-size: 10pt;
+    line-height: 2;
+    page-break-inside: avoid;
+  }
+  .arrow { color: #302b63; font-weight: bold; }
+  .node {
+    display: inline-block;
+    background: #302b63;
+    color: #fff;
+    padding: 4px 14px;
+    border-radius: 6px;
+    margin: 2px;
+  }
+  .node-alt {
+    display: inline-block;
+    background: #4caf50;
+    color: #fff;
+    padding: 4px 14px;
+    border-radius: 6px;
+    margin: 2px;
+  }
+  .node-warn {
+    display: inline-block;
+    background: #ff9800;
+    color: #fff;
+    padding: 4px 14px;
+    border-radius: 6px;
+    margin: 2px;
+  }
+
+  /* File tree */
+  .file-tree {
+    background: #1e1e2e;
+    color: #cdd6f4;
+    border-radius: 8px;
+    padding: 20px 24px;
+    font-family: "Cascadia Code", monospace;
+    font-size: 9.5pt;
+    line-height: 1.8;
+    margin: 12px 0;
+    page-break-inside: avoid;
+  }
+  .file-tree .dir { color: #89b4fa; font-weight: bold; }
+  .file-tree .file { color: #a6e3a1; }
+  .file-tree .desc { color: #6c7086; }
+
+  /* Table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 10pt;
+    page-break-inside: avoid;
+  }
+  th {
+    background: #302b63;
+    color: #fff;
+    padding: 10px 14px;
+    text-align: left;
+  }
+  td {
+    padding: 8px 14px;
+    border-bottom: 1px solid #e8e8ee;
+  }
+  tr:nth-child(even) { background: #f8f8fc; }
+
+  /* Step numbering */
+  .step {
+    display: flex;
+    gap: 16px;
+    margin: 20px 0;
+    page-break-inside: avoid;
+  }
+  .step-num {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    background: #302b63;
+    color: #fff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14pt;
+  }
+  .step-content { flex: 1; }
+
+  /* Comparison columns */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 16px 0;
+  }
+  .compare-col {
+    background: #fafafe;
+    border: 1px solid #e0e0e8;
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .compare-col h4 { margin-top: 0; }
+
+  ul, ol { margin: 8px 0 8px 24px; }
+  li { margin: 4px 0; }
+
+  .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<!-- ===== COVER ===== -->
+<div class="cover">
+  <h1>Claude Code + olcli</h1>
+  <div class="subtitle">AI 驱动的 LaTeX 论文写作完全指南</div>
+  <div class="badges">
+    <span class="badge">Claude Code CLI</span>
+    <span class="badge">Overleaf CLI</span>
+    <span class="badge">HKUST Thesis</span>
+  </div>
+  <div class="meta">
+    基于 hkust-thesis 模板 | 可复现工作流 | 2026 年 3 月
+  </div>
+</div>
+
+<!-- ===== TOC ===== -->
+<div class="toc">
+  <h2>目录</h2>
+  <div class="toc-item section">第一章 &mdash; 环境与工具链</div>
+  <div class="toc-item">&nbsp;&nbsp;1.1 工具总览与架构</div>
+  <div class="toc-item">&nbsp;&nbsp;1.2 安装 Claude Code</div>
+  <div class="toc-item">&nbsp;&nbsp;1.3 安装 olcli (Overleaf CLI)</div>
+  <div class="toc-item">&nbsp;&nbsp;1.4 LaTeX 本地编译环境 (可选)</div>
+
+  <div class="toc-item section">第二章 &mdash; 论文模板结构解析</div>
+  <div class="toc-item">&nbsp;&nbsp;2.1 hkust-thesis 项目结构</div>
+  <div class="toc-item">&nbsp;&nbsp;2.2 主文件 mythesis.tex 配置</div>
+  <div class="toc-item">&nbsp;&nbsp;2.3 文档类选项与参考文献</div>
+  <div class="toc-item">&nbsp;&nbsp;2.4 编译工具链 (latexmk + XeLaTeX)</div>
+
+  <div class="toc-item section">第三章 &mdash; 核心工作流</div>
+  <div class="toc-item">&nbsp;&nbsp;3.1 三工具协同流程图</div>
+  <div class="toc-item">&nbsp;&nbsp;3.2 olcli 认证与项目同步</div>
+  <div class="toc-item">&nbsp;&nbsp;3.3 Claude Code 写作会话</div>
+  <div class="toc-item">&nbsp;&nbsp;3.4 推送与编译</div>
+
+  <div class="toc-item section">第四章 &mdash; 实战：从空白到完整章节</div>
+  <div class="toc-item">&nbsp;&nbsp;4.1 用 Claude 起草 Introduction</div>
+  <div class="toc-item">&nbsp;&nbsp;4.2 添加图表与公式</div>
+  <div class="toc-item">&nbsp;&nbsp;4.3 生成科学图表 (matplotlib)</div>
+  <div class="toc-item">&nbsp;&nbsp;4.4 参考文献管理</div>
+  <div class="toc-item">&nbsp;&nbsp;4.5 中英文混排</div>
+
+  <div class="toc-item section">第五章 &mdash; 进阶技巧</div>
+  <div class="toc-item">&nbsp;&nbsp;5.1 Git 版本控制整合</div>
+  <div class="toc-item">&nbsp;&nbsp;5.2 CI/CD 自动化编译</div>
+  <div class="toc-item">&nbsp;&nbsp;5.3 arXiv 投稿准备</div>
+
+  <div class="toc-item section">附录 &mdash; 命令速查表</div>
+</div>
+
+<!-- ===== CHAPTER 1 ===== -->
+<h2 class="section-title">第一章 &mdash; 环境与工具链</h2>
+
+<h3>1.1 工具总览与架构</h3>
+
+<p>本教程的核心思路：<strong>用 Claude Code 写内容，用 olcli 同步 Overleaf，用 Overleaf 编译出 PDF</strong>。三者各司其职：</p>
+
+<div class="diagram">
+  <span class="node">Claude Code</span>
+  <span class="arrow">&rarr; 编辑 .tex &rarr;</span>
+  <span class="node-alt">olcli push</span>
+  <span class="arrow">&rarr; 同步 &rarr;</span>
+  <span class="node-warn">Overleaf</span>
+  <span class="arrow">&rarr; 编译 &rarr;</span>
+  <span class="node">PDF</span>
+  <br><br>
+  <span class="node-warn">Overleaf</span>
+  <span class="arrow">&rarr; 同步 &rarr;</span>
+  <span class="node-alt">olcli pull</span>
+  <span class="arrow">&rarr; 更新本地 &rarr;</span>
+  <span class="node">Claude Code</span>
+</div>
+
+<div class="compare">
+  <div class="compare-col">
+    <h4>Claude Code 负责</h4>
+    <ul>
+      <li>撰写 / 修改 LaTeX 内容</li>
+      <li>生成公式、表格、tikz 图</li>
+      <li>修复编译错误</li>
+      <li>重构章节结构</li>
+      <li>管理 .bib 参考文献</li>
+    </ul>
+  </div>
+  <div class="compare-col">
+    <h4>olcli 负责</h4>
+    <ul>
+      <li>Overleaf 项目双向同步</li>
+      <li>触发云端编译</li>
+      <li>下载 PDF / .bbl 文件</li>
+      <li>文件上传 (图片等)</li>
+      <li>arXiv 投稿准备</li>
+    </ul>
+  </div>
+</div>
+
+<h3>1.2 安装 Claude Code</h3>
+
+<pre><span class="comment"># 全局安装 Claude Code CLI</span>
+<span class="cmd">npm</span> install -g <span class="string">@anthropic-ai/claude-code</span>
+
+<span class="comment"># 验证安装</span>
+<span class="cmd">claude</span> <span class="flag">--version</span>
+
+<span class="comment"># 首次启动 &mdash; 按提示完成认证</span>
+<span class="cmd">claude</span></pre>
+
+<div class="box box-info">
+  <div class="box-title">Claude Code 是什么?</div>
+  Anthropic 官方的命令行 AI 助手。它可以直接读写你的文件、运行命令、搜索代码库。
+  在论文写作场景下，它就是一个能理解 LaTeX 语法的 AI 写作搭档。
+</div>
+
+<h3>1.3 安装 olcli (Overleaf CLI)</h3>
+
+<pre><span class="comment"># 方式一：npm 全局安装</span>
+<span class="cmd">npm</span> install -g <span class="string">@aloth/olcli</span>
+
+<span class="comment"># 方式二：Homebrew (macOS/Linux)</span>
+<span class="cmd">brew</span> tap aloth/tap && <span class="cmd">brew</span> install olcli
+
+<span class="comment"># 方式三：免安装运行</span>
+<span class="cmd">npx</span> <span class="string">@aloth/olcli</span> list</pre>
+
+<h4>配置 Overleaf 认证</h4>
+
+<div class="step">
+  <div class="step-num">1</div>
+  <div class="step-content">
+    打开 <strong>overleaf.com</strong>，登录你的账号
+  </div>
+</div>
+<div class="step">
+  <div class="step-num">2</div>
+  <div class="step-content">
+    按 <code>F12</code> 打开开发者工具 &rarr; Application &rarr; Cookies &rarr; 找到 <code>overleaf_session2</code>，复制其值
+  </div>
+</div>
+<div class="step">
+  <div class="step-num">3</div>
+  <div class="step-content">
+    在终端执行：
+    <pre><span class="cmd">olcli</span> auth <span class="flag">--cookie</span> <span class="string">"s%3Ayour_session_cookie_value..."</span>
+
+<span class="comment"># 验证认证状态</span>
+<span class="cmd">olcli</span> whoami</pre>
+  </div>
+</div>
+
+<div class="box box-warn">
+  <div class="box-title">Cookie 有效期</div>
+  Session cookie 通常有效数周。如果遇到认证失败，重新从浏览器获取 cookie 即可。
+  建议将 cookie 存为环境变量 <code>OVERLEAF_SESSION</code> 方便脚本使用。
+</div>
+
+<h3>1.4 LaTeX 本地编译环境 (可选)</h3>
+
+<p>如果你想在本地也能编译（不仅依赖 Overleaf 云端），需要安装：</p>
+
+<pre><span class="comment"># Windows: 安装 TeX Live (完整版约 7GB)</span>
+<span class="comment"># 从 https://tug.org/texlive/ 下载安装器</span>
+
+<span class="comment"># macOS:</span>
+<span class="cmd">brew</span> install <span class="flag">--cask</span> mactex
+
+<span class="comment"># 验证</span>
+<span class="cmd">xelatex</span> <span class="flag">--version</span>
+<span class="cmd">biber</span> <span class="flag">--version</span>
+<span class="cmd">latexmk</span> <span class="flag">--version</span></pre>
+
+<!-- ===== CHAPTER 2 ===== -->
+<h2 class="section-title">第二章 &mdash; 论文模板结构解析</h2>
+
+<h3>2.1 hkust-thesis 项目结构</h3>
+
+<div class="file-tree">
+<span class="dir">hkust-thesis/</span>
+├── <span class="file">mythesis.tex</span>          <span class="desc"># 主文件 &mdash; 论文入口</span>
+├── <span class="file">mythesis.bib</span>          <span class="desc"># 参考文献数据库</span>
+├── <span class="file">mythesis_LoP.bib</span>      <span class="desc"># 个人发表列表</span>
+├── <span class="file">hkustthesis.cls</span>       <span class="desc"># 文档类 (从 .dtx 生成)</span>
+├── <span class="file">hkustthesis.dtx</span>       <span class="desc"># 文档类源码 + 文档</span>
+├── <span class="file">latexmkrc</span>             <span class="desc"># 编译配置 (XeLaTeX + biber)</span>
+├── <span class="file">Makefile</span>              <span class="desc"># make / make clean</span>
+├── <span class="dir">chapters/</span>
+│   ├── <span class="file">Pre_Abstract.tex</span>          <span class="desc"># 摘要</span>
+│   ├── <span class="file">Pre_Acknowledgements.tex</span>  <span class="desc"># 致谢</span>
+│   ├── <span class="file">Ch_Introduction.tex</span>       <span class="desc"># 第一章：引言</span>
+│   ├── <span class="file">Ch_Methodology.tex</span>        <span class="desc"># 第二章：方法</span>
+│   ├── <span class="file">Ch_Experiments.tex</span>        <span class="desc"># 第三章：实验</span>
+│   ├── <span class="file">Ch_Conclusion.tex</span>         <span class="desc"># 第四章：结论</span>
+│   ├── <span class="file">Appendix_Publications.tex</span> <span class="desc"># 附录：发表列表</span>
+│   └── <span class="file">Appendix_Requirements.tex</span> <span class="desc"># 附录：格式要求</span>
+├── <span class="dir">.github/workflows/</span>   <span class="desc"># CI/CD 自动编译</span>
+└── <span class="dir">.vscode/</span>             <span class="desc"># VS Code LaTeX Workshop 配置</span>
+</div>
+
+<h3>2.2 主文件 mythesis.tex 配置</h3>
+
+<p>主文件是论文的骨架，控制文档类选项、元信息和章节组织：</p>
+
+<pre><span class="comment">%% 文档类选项</span>
+\documentclass[
+  <span class="flag">displaycommittee = false</span>,  <span class="comment">% 是否显示答辩委员会</span>
+]{hkustthesis}
+
+<span class="comment">%% 论文元信息</span>
+\hkustsetup {
+  info = {
+    degree        = {<span class="string">phd</span>},          <span class="comment">% phd 或 mphil</span>
+    title         = {<span class="string">Your Title</span>},
+    author        = {<span class="string">Your Name</span>},
+    school        = {<span class="string">School of Engineering</span>},
+    department    = {<span class="string">Department of ECE</span>},
+    supervisor    = {<span class="string">Prof. XXX</span>},
+    submit-month  = {<span class="string">August 2026</span>},
+  }
+}
+
+<span class="comment">%% 加载参考文献</span>
+\addbibresource{mythesis_LoP.bib}  <span class="comment">% 个人发表</span>
+\addbibresource{mythesis.bib}      <span class="comment">% 全部参考文献</span>
+
+<span class="comment">%% 文档结构</span>
+\begin{document}
+  \frontmatter
+  \maketitle
+  \input{chapters/Pre_Abstract.tex}
+  \authorization
+  \signaturepage
+  ...
+  \mainmatter
+  \input{chapters/Ch_Introduction.tex}
+  \input{chapters/Ch_Methodology.tex}
+  ...
+  \printbibliography[heading=bibintoc,title=References]
+  \appendix
+  ...
+\end{document}</pre>
+
+<h3>2.3 文档类选项与参考文献</h3>
+
+<table>
+  <tr><th>选项</th><th>可选值</th><th>说明</th></tr>
+  <tr><td><code>customlatinfont</code></td><td>gyre / macos / windows / none</td><td>Latin 字体选择</td></tr>
+  <tr><td><code>custombibstyle</code></td><td>ieee / nature / apa / ...</td><td>参考文献格式</td></tr>
+  <tr><td><code>displaycommittee</code></td><td>true / false</td><td>显示答辩委员会</td></tr>
+  <tr><td><code>blankpage</code></td><td>true / false</td><td>A4 空白页</td></tr>
+</table>
+
+<div class="box box-tip">
+  <div class="box-title">作者高亮</div>
+  在 .bib 文件中设置 <code>author+an = {1=highlight}</code>，配合主文件中的 <code>\mkbibnamegiven</code> 重定义，
+  可以自动将你的名字加粗显示在参考文献列表中。
+</div>
+
+<h3>2.4 编译工具链</h3>
+
+<pre><span class="comment"># latexmkrc 配置要点：</span>
+<span class="comment"># - PDF 模式 5: XeTeX &rarr; xdvipdfmx</span>
+<span class="comment"># - 启用 shell-escape (用于 minted 等宏包)</span>
+<span class="comment"># - 使用 biber 处理参考文献</span>
+<span class="comment"># - synctex 正反向搜索</span>
+
+<span class="comment"># 本地编译</span>
+<span class="cmd">make</span>                   <span class="comment"># 等价于 latexmk mythesis.tex</span>
+<span class="cmd">make</span> clean             <span class="comment"># 清理中间文件</span>
+
+<span class="comment"># 或直接使用 latexmk</span>
+<span class="cmd">latexmk</span> mythesis.tex   <span class="comment"># 自动多轮编译 (XeLaTeX + biber)</span></pre>
+
+<!-- ===== CHAPTER 3 ===== -->
+<h2 class="section-title">第三章 &mdash; 核心工作流</h2>
+
+<h3>3.1 三工具协同流程图</h3>
+
+<div class="diagram" style="text-align: left; line-height: 2.2;">
+<strong>日常写作流程：</strong><br>
+&nbsp;&nbsp;&#9312; <span class="cmd">olcli pull "My Thesis"</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="output">&larr; 从 Overleaf 拉取最新版</span><br>
+&nbsp;&nbsp;&#9313; <span class="cmd">cd My_Thesis</span><br>
+&nbsp;&nbsp;&#9314; <span class="cmd">claude</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="output">&larr; 启动 Claude Code 会话</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&gt; "帮我写 Introduction 的 research gap 部分"<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&gt; "在 Methodology 中添加算法伪代码"<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&gt; "修复参考文献格式问题"<br>
+&nbsp;&nbsp;&#9315; <span class="cmd">olcli push</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="output">&larr; 推送到 Overleaf</span><br>
+&nbsp;&nbsp;&#9316; <span class="cmd">olcli pdf</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="output">&larr; 触发编译并下载 PDF</span><br>
+&nbsp;&nbsp;&#9317; 检查 PDF，有问题回到 &#9314;
+</div>
+
+<h3>3.2 olcli 认证与项目同步</h3>
+
+<pre><span class="comment"># 列出所有 Overleaf 项目</span>
+<span class="cmd">olcli</span> list
+<span class="output">  ID                        Name               Last Modified
+  65a1b2c3d4e5f6a7b8c9d0e1  PhD Thesis         2026-03-10
+  65a1b2c3d4e5f6a7b8c9d0e2  Conference Paper   2026-03-08</span>
+
+<span class="comment"># 拉取项目到本地</span>
+<span class="cmd">olcli</span> pull <span class="string">"PhD Thesis"</span>
+<span class="output">  Pulling project "PhD Thesis"...
+  Downloaded 24 files to ./PhD_Thesis/
+  Created .olcli.json</span>
+
+<span class="comment"># 查看项目详情</span>
+<span class="cmd">olcli</span> info</pre>
+
+<div class="box box-info">
+  <div class="box-title">.olcli.json</div>
+  拉取后项目目录下会生成 <code>.olcli.json</code> 配置文件，后续所有 olcli 命令会自动检测此文件以确定项目。
+  请将此文件加入 <code>.gitignore</code>。
+</div>
+
+<h3>3.3 Claude Code 写作会话</h3>
+
+<p>在论文目录下启动 Claude Code，它能直接读写你的 .tex 文件：</p>
+
+<pre><span class="cmd">cd</span> PhD_Thesis
+<span class="cmd">claude</span>
+
+<span class="comment"># 以下是与 Claude 的对话示例：</span>
+
+<span class="output">&gt;</span> 帮我在 Ch_Introduction.tex 中写一个关于 sleep staging
+  技术发展的 literature review 段落，引用 mythesis.bib 中的文献
+
+<span class="output">&gt;</span> 在 Ch_Methodology.tex 中添加一个 algorithm 环境，
+  描述 Cmamba 模型的前向传播流程
+
+<span class="output">&gt;</span> 帮我在 mythesis.bib 中添加这篇论文的引用：
+  [粘贴论文标题/DOI]
+
+<span class="output">&gt;</span> Ch_Experiments.tex 中的表格需要添加一列 F1-score，
+  数据是 [0.82, 0.79, 0.85, 0.81, 0.83]</pre>
+
+<div class="box box-tip">
+  <div class="box-title">Claude Code 的 LaTeX 能力</div>
+  <ul>
+    <li>理解完整的 LaTeX 语法，包括自定义命令和宏包</li>
+    <li>能读取 .cls 文件理解模板提供的命令</li>
+    <li>可以直接编辑多个文件（.tex, .bib）</li>
+    <li>支持修复编译错误（将错误日志粘贴给它即可）</li>
+    <li>可以生成 TikZ 图、algorithm 伪代码、复杂表格</li>
+  </ul>
+</div>
+
+<h3>3.4 推送与编译</h3>
+
+<pre><span class="comment"># 预览将要推送的变更</span>
+<span class="cmd">olcli</span> push <span class="flag">--dry-run</span>
+<span class="output">  Would upload:
+    chapters/Ch_Introduction.tex (modified)
+    mythesis.bib (modified)</span>
+
+<span class="comment"># 确认推送</span>
+<span class="cmd">olcli</span> push
+<span class="output">  Uploaded 2 files to Overleaf</span>
+
+<span class="comment"># 编译并下载 PDF</span>
+<span class="cmd">olcli</span> pdf
+<span class="output">  Compiling...
+  Downloaded mythesis.pdf (2.4 MB)</span>
+
+<span class="comment"># 或者使用 sync 一步完成双向同步</span>
+<span class="cmd">olcli</span> sync <span class="flag">--verbose</span></pre>
+
+<!-- ===== CHAPTER 4 ===== -->
+<h2 class="section-title">第四章 &mdash; 实战：从空白到完整章节</h2>
+
+<h3>4.1 用 Claude 起草 Introduction</h3>
+
+<p>启动 Claude Code 后，用自然语言描述你的需求：</p>
+
+<pre><span class="comment"># 在 Claude Code 中的对话</span>
+
+<span class="output">&gt;</span> 读一下 chapters/Ch_Introduction.tex，了解现有结构
+
+<span class="output">&gt;</span> 帮我写 Section 1.1 Research Background：
+  - 主题：自动化睡眠分期 (automated sleep staging)
+  - 要点：传统方法依赖人工、耗时、主观性强
+  - 引出深度学习方法的优势
+  - 需要引用 mythesis.bib 中相关的文献
+  - 中文撰写，约 500 字
+
+<span class="output">&gt;</span> 现在写 Section 1.2 Research Gap：
+  - 现有模型参数量大、计算开销高
+  - 缺乏对时序依赖的高效建模
+  - Mamba/SSM 架构的潜力尚未被充分探索</pre>
+
+<div class="box box-warn">
+  <div class="box-title">写作建议</div>
+  <ul>
+    <li><strong>分段请求</strong>：一次让 Claude 写一个 section，而非整章。这样便于审阅和迭代。</li>
+    <li><strong>提供约束</strong>：明确字数、语言、风格、要引用的文献。</li>
+    <li><strong>迭代修改</strong>："把第二段改得更学术一些" / "加一个过渡句" / "这个公式需要解释变量含义"</li>
+  </ul>
+</div>
+
+<h3>4.2 添加图表与公式</h3>
+
+<pre><span class="comment"># 让 Claude 生成一个表格</span>
+<span class="output">&gt;</span> 在 Ch_Experiments.tex 中创建 Table 4.1，比较以下模型：
+  | Model     | Params | Acc   | F1    | Kappa |
+  | DeepSleepNet | 2.5M | 82.0 | 76.9 | 0.75  |
+  | AttnSleep    | 1.2M | 84.4 | 78.1 | 0.78  |
+  | Cmamba       | 42K  | 85.7 | 80.3 | 0.80  |
+  要有 \label 和 \caption
+
+<span class="comment"># 让 Claude 写公式</span>
+<span class="output">&gt;</span> 在 Methodology 中添加 Mamba 的状态空间方程：
+  x'(t) = Ax(t) + Bu(t)
+  y(t) = Cx(t) + Du(t)
+  用 align 环境，每个变量都需要文字说明
+
+<span class="comment"># 让 Claude 画 TikZ 图 (简单架构图)</span>
+<span class="output">&gt;</span> 用 TikZ 画一个 Cmamba 的模型架构图：
+  Input &rarr; Inception Block &rarr; Mamba Layer &rarr; FC &rarr; Output
+  每个模块用不同颜色的矩形框表示</pre>
+
+<h3>4.3 生成科学图表 (matplotlib)</h3>
+
+<p>除了 LaTeX 内置的表格和 TikZ 图，Claude Code 还可以用 Python 的 matplotlib 生成出版级别的科学图表，保存为 PDF 矢量格式后嵌入论文。</p>
+
+<h4>第一步：提示 Claude 生成图表</h4>
+
+<pre><span class="comment"># 在 Claude Code 会话中：</span>
+
+<span class="output">&gt;</span> 用 matplotlib 生成训练曲线图：
+  - 双子图：accuracy 和 loss
+  - 训练集 vs 验证集
+  - 在 epoch 30 处画虚线标注 (focal loss 切换点)
+  - 保存到 figures/training_curves.pdf 和 .png
+  - 使用 seaborn whitegrid 风格
+
+<span class="output">&gt;</span> 用 matplotlib 生成 F1 柱状图：
+  - 五类：Wake, N1, N2, N3, REM
+  - 对比四个模型的 F1-score
+  - 高亮 Cmamba 的柱子并标注数值
+  - 保存到 figures/f1_scores.pdf 和 .png</pre>
+
+<h4>第二步：Python 代码（由 Claude 生成）</h4>
+
+<pre><span class="comment"># 训练曲线生成器示例</span>
+<span class="cmd">import</span> matplotlib.pyplot <span class="cmd">as</span> plt
+<span class="cmd">import</span> seaborn <span class="cmd">as</span> sns
+<span class="cmd">import</span> numpy <span class="cmd">as</span> np
+
+sns.set_theme(style=<span class="string">"whitegrid"</span>)
+epochs = np.arange(1, 51)
+train_acc = 50 + 35 * (1 - np.exp(-epochs / 12))
+val_acc = 48 + 34 * (1 - np.exp(-epochs / 14))
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))
+ax1.plot(epochs, train_acc, label=<span class="string">"Train"</span>)
+ax1.plot(epochs, val_acc, label=<span class="string">"Val"</span>, linestyle=<span class="string">"--"</span>)
+ax1.axvline(x=30, color=<span class="string">"red"</span>, linestyle=<span class="string">":"</span>)
+<span class="comment"># ... loss subplot 类似</span>
+fig.savefig(<span class="string">"figures/training_curves.pdf"</span>)</pre>
+
+<h4>第三步：嵌入 LaTeX</h4>
+
+<pre><span class="comment">% 在 .tex 文件的 Experiments 节中：</span>
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/training_curves.pdf}
+\caption{Training and validation curves over 50 epochs.
+  The dashed line at epoch 30 marks the focal loss switch.}
+\label{fig:training_curves}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/f1_scores.pdf}
+\caption{Per-class F1-score comparison on Sleep-EDF.}
+\label{fig:f1_scores}
+\end{figure}</pre>
+
+<div class="box box-tip">
+  <div class="box-title">图表工作流总结</div>
+  <ol>
+    <li>告诉 Claude Code 你需要什么图（数据、样式、布局）</li>
+    <li>Claude 生成 Python 代码并运行 &rarr; PDF + PNG 保存到 <code>figures/</code></li>
+    <li>Claude 在 .tex 文件中添加 <code>\includegraphics</code></li>
+    <li><code>olcli push</code> 上传所有文件（包括 figures/）到 Overleaf</li>
+    <li>Overleaf 编译 &rarr; 图表出现在 PDF 中</li>
+  </ol>
+</div>
+
+<div class="box box-info">
+  <div class="box-title">为什么用 PDF 格式保存图表？</div>
+  <ul>
+    <li><strong>矢量图形</strong>：无限缩放不失真</li>
+    <li><strong>文件更小</strong>：对于折线图/柱状图，PDF 比高分辨率 PNG 小得多</li>
+    <li><strong>LaTeX 原生支持</strong>：<code>pdflatex</code>/<code>xelatex</code> 可直接嵌入 PDF</li>
+    <li>同时保存 PNG 方便在 VS Code / 文件管理器中预览</li>
+  </ul>
+</div>
+
+<h3>4.4 参考文献管理</h3>
+
+<pre><span class="comment"># 让 Claude 添加文献条目</span>
+<span class="output">&gt;</span> 帮我在 mythesis.bib 中添加这篇论文：
+  "Mamba: Linear-Time Sequence Modeling with Selective State Spaces"
+  Albert Gu, Tri Dao, 2023, arXiv:2312.00752
+
+<span class="comment"># Claude 会自动生成规范的 BibTeX 条目：</span>
+@article{gu2023mamba,
+  title     = {Mamba: Linear-Time Sequence Modeling
+               with Selective State Spaces},
+  author    = {Gu, Albert and Dao, Tri},
+  journal   = {arXiv preprint arXiv:2312.00752},
+  year      = {2023},
+  author+an = {1=highlight},  <span class="comment">% 如果你是作者之一</span>
+}
+
+<span class="comment"># 让 Claude 在正文中引用</span>
+<span class="output">&gt;</span> 在提到 SSM 的地方加上 \cite{gu2023mamba} 的引用</pre>
+
+<h3>4.5 中英文混排</h3>
+
+<p>hkust-thesis 模板通过 <code>ctex</code> 宏包支持中文。在 <code>mythesis.tex</code> 中添加即可：</p>
+
+<pre><span class="comment">% mythesis.tex 中已经包含：</span>
+\usepackage{ctex}
+
+<span class="comment">% 之后在任何 .tex 文件中可以直接写中文：</span>
+本研究提出了一种轻量级的睡眠分期模型 Cmamba，
+该模型仅包含 $42{,}109$ 个参数，
+显著低于现有方法 \cite{supratak2017deepsleepnet}。</pre>
+
+<div class="box box-info">
+  <div class="box-title">编译器要求</div>
+  中文支持需要 <strong>XeLaTeX</strong> 编译器（模板默认配置）。Overleaf 上需在菜单中将编译器设为 XeLaTeX。
+</div>
+
+<!-- ===== CHAPTER 5 ===== -->
+<h2 class="section-title">第五章 &mdash; 进阶技巧</h2>
+
+<h3>5.1 Git 版本控制整合</h3>
+
+<pre><span class="comment"># 推荐的工作流：Git + olcli 并行</span>
+
+<span class="comment"># 初始设置</span>
+<span class="cmd">olcli</span> pull <span class="string">"PhD Thesis"</span> thesis
+<span class="cmd">cd</span> thesis
+<span class="cmd">git</span> init
+<span class="cmd">git</span> add .
+<span class="cmd">git</span> commit -m <span class="string">"Initial import from Overleaf"</span>
+
+<span class="comment"># 日常流程</span>
+<span class="cmd">claude</span>                    <span class="comment"># AI 辅助编辑</span>
+<span class="cmd">git</span> add -A && <span class="cmd">git</span> commit -m <span class="string">"Draft methods section"</span>
+<span class="cmd">olcli</span> push                <span class="comment"># 同步到 Overleaf</span>
+<span class="cmd">olcli</span> pdf                 <span class="comment"># 编译</span>
+
+<span class="comment"># 从 Overleaf 获取协作者的修改</span>
+<span class="cmd">olcli</span> pull
+<span class="cmd">git</span> add -A && <span class="cmd">git</span> commit -m <span class="string">"Sync from Overleaf"</span></pre>
+
+<h3>5.2 CI/CD 自动化编译</h3>
+
+<p>hkust-thesis 模板已配置 GitHub Actions，支持自动编译：</p>
+
+<pre><span class="comment"># .github/workflows/build.yml 概要：</span>
+<span class="comment"># 1. 检出代码</span>
+<span class="comment"># 2. 从 .dtx 提取 .cls</span>
+<span class="comment"># 3. XeLaTeX + biber 编译</span>
+<span class="comment"># 4. 上传 PDF 为 artifact</span>
+
+<span class="comment"># 也可以自己写自动化脚本：</span>
+<span class="cmd">#!/bin/bash</span>
+olcli auth --cookie <span class="string">"$OVERLEAF_SESSION"</span>
+olcli pull <span class="string">"PhD Thesis"</span>
+./generate-figures.py
+olcli push
+olcli pdf -o <span class="string">"thesis-$(date +%Y-%m-%d).pdf"</span></pre>
+
+<h3>5.3 arXiv 投稿准备</h3>
+
+<pre><span class="comment"># 下载编译产生的 .bbl 文件 (arXiv 需要)</span>
+<span class="cmd">olcli</span> output bbl
+<span class="output">  Downloaded: output.bbl</span>
+
+<span class="comment"># 查看所有可用的输出文件</span>
+<span class="cmd">olcli</span> output <span class="flag">--list</span>
+<span class="output">  aux     output.aux
+  bbl     output.bbl
+  blg     output.blg
+  log     output.log</span>
+
+<span class="comment"># 打包项目为 zip</span>
+<span class="cmd">olcli</span> zip <span class="flag">-o</span> <span class="string">"arxiv-submission.zip"</span></pre>
+
+<!-- ===== APPENDIX ===== -->
+<h2 class="section-title">附录 &mdash; 命令速查表</h2>
+
+<h3>olcli 命令一览</h3>
+
+<table>
+  <tr><th>命令</th><th>说明</th><th>常用参数</th></tr>
+  <tr><td><code>olcli auth</code></td><td>设置认证 cookie</td><td><code>--cookie "..."</code></td></tr>
+  <tr><td><code>olcli whoami</code></td><td>检查认证状态</td><td></td></tr>
+  <tr><td><code>olcli list</code></td><td>列出所有项目</td><td><code>--json</code></td></tr>
+  <tr><td><code>olcli info</code></td><td>项目详情与文件列表</td><td></td></tr>
+  <tr><td><code>olcli pull</code></td><td>拉取项目到本地</td><td><code>--force</code></td></tr>
+  <tr><td><code>olcli push</code></td><td>推送本地修改</td><td><code>--dry-run</code> <code>--all</code></td></tr>
+  <tr><td><code>olcli sync</code></td><td>双向同步</td><td><code>--verbose</code></td></tr>
+  <tr><td><code>olcli pdf</code></td><td>编译并下载 PDF</td><td><code>-o file.pdf</code></td></tr>
+  <tr><td><code>olcli compile</code></td><td>仅触发编译</td><td></td></tr>
+  <tr><td><code>olcli output</code></td><td>下载编译输出文件</td><td><code>bbl</code> <code>--list</code></td></tr>
+  <tr><td><code>olcli upload</code></td><td>上传单个文件</td><td></td></tr>
+  <tr><td><code>olcli download</code></td><td>下载单个文件</td><td></td></tr>
+  <tr><td><code>olcli zip</code></td><td>下载项目 zip 包</td><td><code>-o file.zip</code></td></tr>
+  <tr><td><code>olcli check</code></td><td>查看配置路径</td><td></td></tr>
+</table>
+
+<h3>Claude Code 论文写作常用提示词</h3>
+
+<table>
+  <tr><th>场景</th><th>提示词示例</th></tr>
+  <tr><td>起草章节</td><td>"帮我写 Ch_Introduction.tex 的 1.2 节，关于 research gap，约 300 字"</td></tr>
+  <tr><td>添加表格</td><td>"在 Ch_Experiments.tex 中创建一个比较表，包含以下数据：..."</td></tr>
+  <tr><td>写公式</td><td>"用 align 环境写出 SSM 的离散化公式，并解释每个变量"</td></tr>
+  <tr><td>添加引用</td><td>"在 mythesis.bib 中添加这篇论文：[DOI/标题]"</td></tr>
+  <tr><td>修复错误</td><td>"编译报错 [粘贴错误日志]，帮我修复"</td></tr>
+  <tr><td>重构</td><td>"把第三章拆分成 3.1 数据集、3.2 实验设置、3.3 结果三个 section"</td></tr>
+  <tr><td>画图</td><td>"用 TikZ 画一个模型架构图，包含以下模块：..."</td></tr>
+  <tr><td>生成图表</td><td>"用 matplotlib 生成 F1 柱状图，保存为 PDF"</td></tr>
+  <tr><td>格式调整</td><td>"帮我把所有 Figure 的 caption 改成 Figure X: 开头"</td></tr>
+</table>
+
+<h3>一键脚本：完整工作流</h3>
+
+<pre><span class="comment">#!/bin/bash</span>
+<span class="comment"># thesis-workflow.sh &mdash; 每日论文写作脚本</span>
+
+set -e
+
+<span class="comment"># 1. 同步 Overleaf 最新版</span>
+<span class="cmd">olcli</span> sync <span class="flag">--verbose</span>
+
+<span class="comment"># 2. 启动 Claude Code (交互式)</span>
+<span class="cmd">echo</span> <span class="string">"Starting Claude Code... Type your requests."</span>
+<span class="cmd">claude</span>
+
+<span class="comment"># 3. Claude 退出后，推送并编译</span>
+<span class="cmd">olcli</span> push
+<span class="cmd">olcli</span> pdf <span class="flag">-o</span> <span class="string">"draft-$(date +%Y%m%d).pdf"</span>
+
+<span class="comment"># 4. Git 备份</span>
+<span class="cmd">git</span> add -A
+<span class="cmd">git</span> commit -m <span class="string">"Daily update $(date +%Y-%m-%d)"</span>
+
+<span class="cmd">echo</span> <span class="string">"Done! PDF saved as draft-$(date +%Y%m%d).pdf"</span></pre>
+
+<div class="box box-tip" style="margin-top: 32px;">
+  <div class="box-title">资源链接</div>
+  <ul>
+    <li><strong>hkust-thesis 模板</strong>: github.com/HKFoggyU/hkust-thesis</li>
+    <li><strong>olcli (Overleaf CLI)</strong>: github.com/aloth/olcli</li>
+    <li><strong>Claude Code</strong>: claude.ai/claude-code</li>
+    <li><strong>Overleaf</strong>: overleaf.com</li>
+  </ul>
+</div>
+
+</body>
+</html>

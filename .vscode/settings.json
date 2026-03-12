@@ -1,0 +1,78 @@
+{
+  // LaTeX Workshop Configuration
+  "latex-workshop.latex.recipe.default": "XeLaTeX + biber",
+  "latex-workshop.latex.recipes": [
+    {
+      "name": "XeLaTeX + biber",
+      "tools": ["xelatex", "biber", "xelatex", "xelatex"]
+    },
+    {
+      "name": "XeLaTeX",
+      "tools": ["xelatex"]
+    },
+    {
+      "name": "pdfLaTeX + bibtex",
+      "tools": ["pdflatex", "bibtex", "pdflatex", "pdflatex"]
+    },
+    {
+      "name": "latexmk (xelatex)",
+      "tools": ["latexmk-xelatex"]
+    }
+  ],
+  "latex-workshop.latex.tools": [
+    {
+      "name": "xelatex",
+      "command": "xelatex",
+      "args": ["-synctex=1", "-interaction=nonstopmode", "-shell-escape", "%DOC%"]
+    },
+    {
+      "name": "pdflatex",
+      "command": "pdflatex",
+      "args": ["-synctex=1", "-interaction=nonstopmode", "-shell-escape", "%DOC%"]
+    },
+    {
+      "name": "biber",
+      "command": "biber",
+      "args": ["%DOCFILE%"]
+    },
+    {
+      "name": "bibtex",
+      "command": "bibtex",
+      "args": ["%DOCFILE%"]
+    },
+    {
+      "name": "latexmk-xelatex",
+      "command": "latexmk",
+      "args": ["-xelatex", "-synctex=1", "-interaction=nonstopmode", "-shell-escape", "%DOC%"]
+    }
+  ],
+
+  // PDF preview: inside VS Code tab
+  "latex-workshop.view.pdf.viewer": "tab",
+
+  // Build on save
+  "latex-workshop.latex.autoBuild.run": "onSave",
+
+  // SyncTeX: Ctrl+Click PDF → jump to source, Ctrl+Alt+J → jump to PDF
+  "latex-workshop.synctex.afterBuild.enabled": true,
+
+  // Don't auto-clean auxiliary files (latexmk handles this)
+  "latex-workshop.latex.autoClean.run": "never",
+
+  // Spell check language
+  "cSpell.language": "en",
+
+  // Files to exclude from explorer
+  "files.exclude": {
+    "**/*.aux": true,
+    "**/*.log": true,
+    "**/*.out": true,
+    "**/*.synctex.gz": true,
+    "**/*.fls": true,
+    "**/*.fdb_latexmk": true,
+    "**/*.bbl": true,
+    "**/*.bcf": true,
+    "**/*.blg": true,
+    "**/*.run.xml": true
+  }
+}

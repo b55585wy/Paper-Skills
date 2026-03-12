@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Claude Code + olcli: LaTeX 论文写作完全指南</title>
+<style>
+  @page { size: A4; margin: 18mm 22mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.65;
+    color: #1a1a2e;
+    background: #fff;
+    padding: 0 36px;
+  }
+
+  .cover {
+    page-break-after: always;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    min-height: 100vh; text-align: center;
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    color: #fff; margin: 0 -36px; padding: 60px;
+  }
+  .cover h1 { font-size: 30pt; font-weight: 800; margin-bottom: 14px; }
+  .cover .subtitle { font-size: 15pt; opacity: 0.85; margin-bottom: 36px; }
+  .cover .meta { font-size: 10pt; opacity: 0.6; margin-top: 36px; }
+  .cover .badges { display: flex; gap: 10px; margin-top: 20px; }
+  .cover .badge {
+    background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 20px; padding: 5px 14px; font-size: 9.5pt;
+  }
+
+  h2.section-title {
+    font-size: 18pt; color: #302b63;
+    border-bottom: 3px solid #302b63;
+    padding-bottom: 6px; margin: 40px 0 20px 0;
+    page-break-before: always;
+  }
+  h3 { font-size: 13pt; color: #16213e; margin: 24px 0 10px 0; }
+  h4 { font-size: 11pt; color: #444; margin: 16px 0 6px 0; }
+  p { margin: 6px 0; }
+
+  pre {
+    background: #1e1e2e; color: #cdd6f4; border-radius: 8px;
+    padding: 14px 18px; font-family: "Cascadia Code", "Consolas", monospace;
+    font-size: 9pt; line-height: 1.55; overflow-x: auto;
+    margin: 10px 0; page-break-inside: avoid;
+  }
+  pre .comment { color: #6c7086; }
+  pre .cmd { color: #89b4fa; }
+  pre .string { color: #a6e3a1; }
+  pre .flag { color: #f9e2af; }
+  pre .output { color: #9399b2; }
+  code {
+    background: #f0f0f5; padding: 1px 5px; border-radius: 4px;
+    font-family: "Cascadia Code", "Consolas", monospace;
+    font-size: 9pt; color: #302b63;
+  }
+
+  .box {
+    border-radius: 8px; padding: 14px 18px; margin: 14px 0;
+    page-break-inside: avoid;
+  }
+  .box-info { background: #e8f4fd; border-left: 4px solid #2196F3; }
+  .box-warn { background: #fff8e1; border-left: 4px solid #ff9800; }
+  .box-tip { background: #e8f5e9; border-left: 4px solid #4caf50; }
+  .box-title { font-weight: 700; margin-bottom: 3px; }
+
+  .diagram {
+    background: #fafafe; border: 1px solid #e0e0e8; border-radius: 8px;
+    padding: 20px; margin: 14px 0; text-align: center;
+    font-family: "Cascadia Code", monospace; font-size: 9.5pt; line-height: 2;
+    page-break-inside: avoid;
+  }
+  .arrow { color: #302b63; font-weight: bold; }
+  .node { display: inline-block; background: #302b63; color: #fff; padding: 3px 12px; border-radius: 6px; margin: 2px; }
+  .node-alt { display: inline-block; background: #4caf50; color: #fff; padding: 3px 12px; border-radius: 6px; margin: 2px; }
+  .node-warn { display: inline-block; background: #ff9800; color: #fff; padding: 3px 12px; border-radius: 6px; margin: 2px; }
+
+  .file-tree {
+    background: #1e1e2e; color: #cdd6f4; border-radius: 8px;
+    padding: 18px 22px; font-family: "Cascadia Code", monospace;
+    font-size: 9pt; line-height: 1.75; margin: 10px 0;
+    page-break-inside: avoid;
+  }
+  .file-tree .dir { color: #89b4fa; font-weight: bold; }
+  .file-tree .file { color: #a6e3a1; }
+  .file-tree .desc { color: #6c7086; }
+
+  table {
+    width: 100%; border-collapse: collapse; margin: 10px 0;
+    font-size: 9.5pt; page-break-inside: avoid;
+  }
+  th { background: #302b63; color: #fff; padding: 8px 12px; text-align: left; }
+  td { padding: 7px 12px; border-bottom: 1px solid #e8e8ee; }
+  tr:nth-child(even) { background: #f8f8fc; }
+
+  .step { display: flex; gap: 14px; margin: 16px 0; page-break-inside: avoid; }
+  .step-num {
+    flex-shrink: 0; width: 32px; height: 32px; background: #302b63;
+    color: #fff; border-radius: 50%; display: flex;
+    align-items: center; justify-content: center;
+    font-weight: 700; font-size: 13pt;
+  }
+  .step-content { flex: 1; }
+
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+  .compare-col { background: #fafafe; border: 1px solid #e0e0e8; border-radius: 8px; padding: 14px; }
+  .compare-col h4 { margin-top: 0; }
+
+  /* Screenshot styling */
+  .screenshot {
+    margin: 16px 0; page-break-inside: avoid;
+    border: 1px solid #e0e0e8; border-radius: 8px; overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  .screenshot img {
+    width: 100%; display: block;
+  }
+  .screenshot-caption {
+    background: #f8f8fc; padding: 8px 14px;
+    font-size: 9pt; color: #666;
+    border-top: 1px solid #e0e0e8;
+  }
+
+  ul, ol { margin: 6px 0 6px 22px; }
+  li { margin: 3px 0; }
+  .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+  <h1>Claude Code + olcli</h1>
+  <div class="subtitle">AI-Driven LaTeX Thesis Writing Guide</div>
+  <div class="badges">
+    <span class="badge">Claude Code CLI</span>
+    <span class="badge">Overleaf CLI</span>
+    <span class="badge">HKUST Thesis</span>
+    <span class="badge">Playwright E2E</span>
+  </div>
+  <div class="meta">
+    hkust-thesis template | Reproducible workflow | March 2026
+  </div>
+</div>
+
+<!-- ===== CH1 ===== -->
+<h2 class="section-title">Ch.1 Environment & Toolchain</h2>
+
+<h3>1.1 Architecture Overview</h3>
+<p>Three tools, each with a clear responsibility:</p>
+
+<div class="diagram">
+  <span class="node">Claude Code</span>
+  <span class="arrow">&rarr; edit .tex &rarr;</span>
+  <span class="node-alt">olcli push</span>
+  <span class="arrow">&rarr; sync &rarr;</span>
+  <span class="node-warn">Overleaf</span>
+  <span class="arrow">&rarr; compile &rarr;</span>
+  <span class="node">PDF</span>
+</div>
+
+<div class="compare">
+  <div class="compare-col">
+    <h4>Claude Code</h4>
+    <ul>
+      <li>Write / edit LaTeX content</li>
+      <li>Generate formulas, tables, TikZ</li>
+      <li>Fix compilation errors</li>
+      <li>Manage .bib references</li>
+    </ul>
+  </div>
+  <div class="compare-col">
+    <h4>olcli (Overleaf CLI)</h4>
+    <ul>
+      <li>Bidirectional Overleaf sync</li>
+      <li>Trigger cloud compilation</li>
+      <li>Download PDF / .bbl</li>
+      <li>Upload figures & files</li>
+    </ul>
+  </div>
+</div>
+
+<h3>1.2 Install Claude Code</h3>
+<pre><span class="cmd">npm</span> install -g <span class="string">@anthropic-ai/claude-code</span>
+<span class="cmd">claude</span> <span class="flag">--version</span>
+<span class="cmd">claude</span>     <span class="comment"># First launch - follow auth prompts</span></pre>
+
+<h3>1.3 Install olcli</h3>
+<pre><span class="comment"># npm (all platforms)</span>
+<span class="cmd">npm</span> install -g <span class="string">@aloth/olcli</span>
+
+<span class="comment"># Homebrew (macOS/Linux)</span>
+<span class="cmd">brew</span> tap aloth/tap && <span class="cmd">brew</span> install olcli</pre>
+
+<h4>Configure Overleaf authentication</h4>
+<div class="step">
+  <div class="step-num">1</div>
+  <div class="step-content">Log in to <strong>overleaf.com</strong>, press <code>F12</code> &rarr; Application &rarr; Cookies &rarr; copy <code>overleaf_session2</code></div>
+</div>
+<div class="step">
+  <div class="step-num">2</div>
+  <div class="step-content">
+    <pre><span class="cmd">olcli</span> auth <span class="flag">--cookie</span> <span class="string">"s%3Ayour_session_cookie..."</span>
+<span class="cmd">olcli</span> whoami    <span class="comment"># verify</span></pre>
+  </div>
+</div>
+
+<!-- ===== CH2 ===== -->
+<h2 class="section-title">Ch.2 Thesis Template Structure</h2>
+
+<h3>2.1 Project structure in VS Code</h3>
+<p>Here is the hkust-thesis project opened in VS Code. The Explorer sidebar shows all files:</p>
+
+<div class="screenshot">
+  <img src="vscode_screenshots/01_project_explorer.png" alt="VS Code project explorer">
+  <div class="screenshot-caption">Fig 2.1 &mdash; VS Code Explorer: hkust-thesis project structure with chapters/, resources/, and configuration files</div>
+</div>
+
+<div class="file-tree">
+<span class="dir">hkust-thesis/</span>
+├── <span class="file">mythesis.tex</span>          <span class="desc"># Main entry file</span>
+├── <span class="file">mythesis.bib</span>          <span class="desc"># Bibliography database</span>
+├── <span class="file">hkustthesis.cls</span>       <span class="desc"># Document class</span>
+├── <span class="file">latexmkrc</span>             <span class="desc"># Build config (XeLaTeX + biber)</span>
+├── <span class="dir">chapters/</span>
+│   ├── <span class="file">Ch_Introduction.tex</span>
+│   ├── <span class="file">Ch_Methodology.tex</span>
+│   ├── <span class="file">Ch_Experiments.tex</span>
+│   └── <span class="file">Ch_Conclusion.tex</span>
+└── <span class="dir">resources/</span>            <span class="desc"># Figures, logos</span>
+</div>
+
+<h3>2.2 Main file: mythesis.tex</h3>
+
+<div class="screenshot">
+  <img src="vscode_screenshots/03_mythesis_tex_content.png" alt="mythesis.tex content">
+  <div class="screenshot-caption">Fig 2.2 &mdash; mythesis.tex: document class options, thesis metadata, and chapter structure</div>
+</div>
+
+<pre><span class="comment">%% Key configuration</span>
+\documentclass[displaycommittee=false]{hkustthesis}
+\usepackage{ctex}  <span class="comment">% Chinese support</span>
+
+\hkustsetup{
+  info = {
+    degree = {<span class="string">phd</span>},
+    title  = {<span class="string">Your Title</span>},
+    author = {<span class="string">Your Name</span>},
+    ...
+  }
+}
+\addbibresource{mythesis.bib}
+
+\begin{document}
+  \frontmatter  \maketitle  ...
+  \mainmatter
+  \input{chapters/Ch_Introduction.tex}
+  \input{chapters/Ch_Methodology.tex}
+  ...
+  \printbibliography
+\end{document}</pre>
+
+<!-- ===== CH3 ===== -->
+<h2 class="section-title">Ch.3 Core Workflow</h2>
+
+<h3>3.1 Daily workflow</h3>
+<div class="diagram" style="text-align: left; line-height: 2.2;">
+<strong>Daily thesis writing loop:</strong><br>
+&nbsp;&nbsp;&#9312; <code>olcli pull "My Thesis"</code>&nbsp;&nbsp;&larr; pull latest from Overleaf<br>
+&nbsp;&nbsp;&#9313; <code>cd My_Thesis</code><br>
+&nbsp;&nbsp;&#9314; <code>claude</code>&nbsp;&nbsp;&larr; start Claude Code session<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&gt; "Write section 1.2 on research gaps"<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&gt; "Add algorithm pseudocode to Methodology"<br>
+&nbsp;&nbsp;&#9315; <code>olcli push</code>&nbsp;&nbsp;&larr; push to Overleaf<br>
+&nbsp;&nbsp;&#9316; <code>olcli pdf</code>&nbsp;&nbsp;&larr; compile & download PDF<br>
+&nbsp;&nbsp;&#9317; Review PDF, iterate from &#9314;
+</div>
+
+<h3>3.2 Opening thesis chapters in VS Code</h3>
+
+<p>Use <code>Ctrl+P</code> (Quick Open) to jump between files instantly:</p>
+
+<div class="screenshot">
+  <img src="vscode_screenshots/02_quickopen_mythesis.png" alt="Quick Open">
+  <div class="screenshot-caption">Fig 3.1 &mdash; Quick Open (Ctrl+P): fast file navigation between .tex files</div>
+</div>
+
+<h4>Introduction chapter</h4>
+<div class="screenshot">
+  <img src="vscode_screenshots/04_introduction_chapter.png" alt="Introduction">
+  <div class="screenshot-caption">Fig 3.2 &mdash; Ch_Introduction.tex: the Introduction chapter with LaTeX code visible</div>
+</div>
+
+<h4>Methodology chapter</h4>
+<div class="screenshot">
+  <img src="vscode_screenshots/05_methodology_chapter.png" alt="Methodology">
+  <div class="screenshot-caption">Fig 3.3 &mdash; Ch_Methodology.tex: model description, equations, and algorithm blocks</div>
+</div>
+
+<h4>Experiments chapter</h4>
+<div class="screenshot">
+  <img src="vscode_screenshots/06_experiments_chapter.png" alt="Experiments">
+  <div class="screenshot-caption">Fig 3.4 &mdash; Ch_Experiments.tex: experimental setup, tables, and result analysis</div>
+</div>
+
+<h3>3.3 Bibliography management</h3>
+<div class="screenshot">
+  <img src="vscode_screenshots/07_bibliography_file.png" alt="Bibliography">
+  <div class="screenshot-caption">Fig 3.5 &mdash; mythesis.bib: BibTeX entries with author+an highlighting support</div>
+</div>
+
+<h3>3.4 Terminal: olcli sync & compile</h3>
+<p>VS Code's integrated terminal lets you run olcli commands without leaving the editor:</p>
+
+<div class="screenshot">
+  <img src="vscode_screenshots/08_terminal_opened.png" alt="Terminal">
+  <div class="screenshot-caption">Fig 3.6 &mdash; Integrated terminal: run olcli, Claude Code, and git commands in-place</div>
+</div>
+
+<div class="screenshot">
+  <img src="vscode_screenshots/09_olcli_workflow_demo.png" alt="olcli demo">
+  <div class="screenshot-caption">Fig 3.7 &mdash; Complete olcli workflow: pull &rarr; claude &rarr; push &rarr; pdf</div>
+</div>
+
+<!-- ===== CH4 ===== -->
+<h2 class="section-title">Ch.4 Hands-On: Writing with Claude Code</h2>
+
+<h3>4.1 Drafting with Claude Code</h3>
+
+<pre><span class="comment"># Example Claude Code session:</span>
+
+<span class="output">&gt;</span> Read chapters/Ch_Introduction.tex
+
+<span class="output">&gt;</span> Write Section 1.1 Research Background:
+  - Topic: automated sleep staging
+  - Key points: traditional methods are manual, slow, subjective
+  - Introduce advantages of deep learning approaches
+  - Cite relevant papers from mythesis.bib
+  - ~500 words
+
+<span class="output">&gt;</span> Now write Section 1.2 Research Gap:
+  - Existing models are parameter-heavy
+  - Lack efficient temporal modeling
+  - Mamba/SSM potential unexplored</pre>
+
+<div class="box box-tip">
+  <div class="box-title">Tips for effective Claude Code prompts</div>
+  <ul>
+    <li><strong>One section at a time</strong> &mdash; easier to review and iterate</li>
+    <li><strong>Provide constraints</strong> &mdash; word count, language, style, specific citations</li>
+    <li><strong>Iterate</strong> &mdash; "make paragraph 2 more academic" / "add a transition sentence"</li>
+  </ul>
+</div>
+
+<h3>4.2 Tables & equations</h3>
+<pre><span class="output">&gt;</span> Create Table 4.1 in Ch_Experiments.tex comparing:
+  | Model        | Params | Acc  | F1   | Kappa |
+  | DeepSleepNet | 2.5M   | 82.0 | 76.9 | 0.75  |
+  | AttnSleep    | 1.2M   | 84.4 | 78.1 | 0.78  |
+  | Cmamba       | 42K    | 85.7 | 80.3 | 0.80  |
+  Include \label and \caption
+
+<span class="output">&gt;</span> Add the SSM state-space equations in align environment:
+  x'(t) = Ax(t) + Bu(t)
+  y(t)  = Cx(t) + Du(t)
+  With variable explanations below</pre>
+
+<h3>4.3 Side-by-side editing</h3>
+<p>Use <code>Ctrl+\</code> to split the editor and view the main file alongside a chapter:</p>
+
+<div class="screenshot">
+  <img src="vscode_screenshots/12_split_editor_side_by_side.png" alt="Split editor">
+  <div class="screenshot-caption">Fig 4.1 &mdash; Split view: mythesis.tex (left) + Ch_Introduction.tex (right)</div>
+</div>
+
+<h3>4.4 Multi-tab workflow</h3>
+<div class="screenshot">
+  <img src="vscode_screenshots/10_multi_tab_overview.png" alt="Multi-tab">
+  <div class="screenshot-caption">Fig 4.2 &mdash; Multiple tabs: switch between .tex, .bib, and output files</div>
+</div>
+
+<!-- ===== CH5 ===== -->
+<h2 class="section-title">Ch.5 Advanced: Git + CI/CD + arXiv</h2>
+
+<h3>5.1 Git version control</h3>
+<pre><span class="comment"># Initialize Git alongside olcli</span>
+<span class="cmd">olcli</span> pull <span class="string">"PhD Thesis"</span> thesis
+<span class="cmd">cd</span> thesis && <span class="cmd">git</span> init && <span class="cmd">git</span> add . && <span class="cmd">git</span> commit -m <span class="string">"Initial import"</span>
+
+<span class="comment"># Daily flow</span>
+<span class="cmd">claude</span>                           <span class="comment"># AI-assisted editing</span>
+<span class="cmd">git</span> add -A && <span class="cmd">git</span> commit -m <span class="string">"Draft methods section"</span>
+<span class="cmd">olcli</span> push && <span class="cmd">olcli</span> pdf</pre>
+
+<h3>5.2 arXiv submission</h3>
+<pre><span class="cmd">olcli</span> output bbl              <span class="comment"># Download .bbl for arXiv</span>
+<span class="cmd">olcli</span> output <span class="flag">--list</span>           <span class="comment"># See all output files</span>
+<span class="cmd">olcli</span> zip <span class="flag">-o</span> <span class="string">arxiv.zip</span>       <span class="comment"># Package for submission</span></pre>
+
+<h3>5.3 Automation script</h3>
+<pre><span class="comment">#!/bin/bash</span>
+<span class="comment"># thesis-workflow.sh</span>
+set -e
+<span class="cmd">olcli</span> sync <span class="flag">--verbose</span>
+<span class="cmd">claude</span>
+<span class="cmd">olcli</span> push
+<span class="cmd">olcli</span> pdf <span class="flag">-o</span> <span class="string">"draft-$(date +%Y%m%d).pdf"</span>
+<span class="cmd">git</span> add -A && <span class="cmd">git</span> commit -m <span class="string">"Daily update $(date +%Y-%m-%d)"</span></pre>
+
+<!-- ===== APPENDIX ===== -->
+<h2 class="section-title">Appendix: Command Reference</h2>
+
+<h3>olcli commands</h3>
+<table>
+  <tr><th>Command</th><th>Description</th><th>Key flags</th></tr>
+  <tr><td><code>olcli auth</code></td><td>Set session cookie</td><td><code>--cookie "..."</code></td></tr>
+  <tr><td><code>olcli list</code></td><td>List all projects</td><td><code>--json</code></td></tr>
+  <tr><td><code>olcli pull</code></td><td>Download project</td><td><code>--force</code></td></tr>
+  <tr><td><code>olcli push</code></td><td>Upload changes</td><td><code>--dry-run</code> <code>--all</code></td></tr>
+  <tr><td><code>olcli sync</code></td><td>Bidirectional sync</td><td><code>--verbose</code></td></tr>
+  <tr><td><code>olcli pdf</code></td><td>Compile & download PDF</td><td><code>-o file.pdf</code></td></tr>
+  <tr><td><code>olcli output</code></td><td>Download build artifacts</td><td><code>bbl</code> <code>--list</code></td></tr>
+  <tr><td><code>olcli upload</code></td><td>Upload single file</td><td></td></tr>
+  <tr><td><code>olcli zip</code></td><td>Download as zip</td><td><code>-o file.zip</code></td></tr>
+</table>
+
+<h3>Claude Code prompts for thesis writing</h3>
+<table>
+  <tr><th>Task</th><th>Example prompt</th></tr>
+  <tr><td>Draft section</td><td>"Write Ch_Introduction.tex section 1.2 about research gap, ~300 words"</td></tr>
+  <tr><td>Add table</td><td>"Create comparison table with these columns and data: ..."</td></tr>
+  <tr><td>Write equation</td><td>"Add SSM discretization formula in align env with variable explanations"</td></tr>
+  <tr><td>Add citation</td><td>"Add this paper to mythesis.bib: [title/DOI]"</td></tr>
+  <tr><td>Fix error</td><td>"Compilation error: [paste log] - fix it"</td></tr>
+  <tr><td>Draw diagram</td><td>"TikZ architecture diagram: Input &rarr; Encoder &rarr; Decoder &rarr; Output"</td></tr>
+</table>
+
+<div class="box box-info" style="margin-top: 28px;">
+  <div class="box-title">Resources</div>
+  <ul>
+    <li><strong>hkust-thesis</strong>: github.com/HKFoggyU/hkust-thesis</li>
+    <li><strong>olcli</strong>: github.com/aloth/olcli</li>
+    <li><strong>Claude Code</strong>: claude.ai/claude-code</li>
+    <li><strong>This tutorial</strong>: Generated with Playwright E2E + Claude Code</li>
+  </ul>
+</div>
+
+</body>
+</html>
